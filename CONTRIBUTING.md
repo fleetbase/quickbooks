@@ -15,7 +15,7 @@
 ## Running tests
 
 * `pnpm test:ember` – Runs the Ember tests
-* `composer test:unit` – Runs the Pest tests
+* `composer test:unit` – Runs the Pest tests, each test file in its own process as in CI
 * `composer test:types` – Runs PHPStan
 
 The Pest tests use Ledger's real models and migrations. They find Ledger in `server_vendor` after

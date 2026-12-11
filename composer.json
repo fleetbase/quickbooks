@@ -20,7 +20,7 @@
     "require": {
         "php": "^8.2",
         "fleetbase/core-api": "^2.0",
-        "fleetbase/ledger-api": ">=0.2.0"
+        "fleetbase/ledger-api": ">=0.1.2"
     },
     "require-dev": {
         "friendsofphp/php-cs-fixer": "^3.34.1",
@@ -76,9 +76,9 @@
         "lint": "php-cs-fixer fix -v",
         "test:lint": "php-cs-fixer fix -v --dry-run",
         "test:types": "phpstan analyse --ansi --memory-limit=-1",
-        "test:unit": "php scripts/pest-runner.php --colors=always server/tests",
+        "test:unit": "php scripts/pest-file-runner.php --colors=always",
         "test:coverage": "php scripts/coverage-runner.php --coverage --coverage-text --colors=always",
-        "test:coverage:clover": "mkdir -p coverage && php scripts/coverage-runner.php --coverage-clover=coverage/clover.xml --colors=always",
+        "test:coverage:clover": "mkdir -p coverage && php scripts/coverage-file-runner.php --coverage-clover=coverage/clover.xml --colors=always",
         "coverage:summary": "php scripts/coverage-summary.php coverage/clover.xml",
         "coverage:baseline": [
             "@test:coverage:clover",

@@ -17,4 +17,4 @@ The first release of QuickBooks Online accounting sync for Fleetbase Ledger.
 
 ## Requirements
 
-- Fleetbase Ledger 0.2.0 or newer.
+- Fleetbase Ledger 0.1.2 or newer.

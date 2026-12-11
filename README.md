@@ -103,7 +103,7 @@ Every failure in the sync log carries what to do about it, and QuickBooks's own 
 
 ## Requirements
 
-- Fleetbase with Ledger `0.2.0` or newer (the release that includes accounting sync)
+- Fleetbase with Ledger `0.1.2` or newer (the release that includes accounting sync)
 - PHP `^8.2`, `fleetbase/core-api` `^2.0`
 - A QuickBooks Online company, and a user who is an admin of it
 - On a self-hosted instance: an API address Intuit can redirect a browser to over `https`, and an app in the Intuit developer portal

@@ -17,7 +17,7 @@ QuickBooks Online adds [QuickBooks Online](https://quickbooks.intuit.com) to the
 
 ## What you need
 
-- Fleetbase with the Ledger extension, version 0.2.0 or newer
+- Fleetbase with the Ledger extension, version 0.1.2 or newer
 - A QuickBooks Online company, and a user who is an admin of it
 - On a self-hosted instance: your own app in the Intuit developer portal (the README has the steps)
 
