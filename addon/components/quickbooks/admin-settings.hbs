@@ -1,0 +1,104 @@
+<div class="quickbooks-admin-settings" data-test-quickbooks-admin ...attributes>
+    {{#if this.load.isRunning}}
+        <div class="flex items-center justify-center">
+            <Spinner @loadingMessage={{t "quickbooks.admin.loading"}} />
+        </div>
+    {{else if this.error}}
+        <p class="quickbooks-admin-notice is-error" role="alert" data-test-quickbooks-admin-error>{{this.error}}</p>
+    {{else}}
+        <ContentPanel @title={{t "quickbooks.admin.urls-title"}} @open={{true}} @pad={{true}} @panelBodyClass="bg-white dark:bg-gray-800 mb-4">
+            <p class="quickbooks-admin-help">{{t "quickbooks.admin.urls-help"}}</p>
+            <dl class="quickbooks-admin-urls">
+                {{#each this.urls as |url|}}
+                    <div class="quickbooks-admin-url" data-test-quickbooks-url={{url.id}}>
+                        <dt class="quickbooks-admin-url-label">{{url.label}}</dt>
+                        <dd class="quickbooks-admin-copy">
+                            <code class="quickbooks-admin-code" data-test-quickbooks-url-value>{{url.value}}</code>
+                            <Button @size="sm" @icon="copy" @text={{t "quickbooks.admin.copy"}} @onClick={{fn this.copy url}} data-test-quickbooks-copy />
+                        </dd>
+                    </div>
+                {{/each}}
+            </dl>
+            {{#if this.redirectUriRefused}}
+                <p class="quickbooks-admin-notice is-warning" role="alert" data-test-quickbooks-redirect-refused>{{t "quickbooks.admin.redirect-uri-refused"}}</p>
+            {{/if}}
+        </ContentPanel>
+
+        <ContentPanel @title={{t "quickbooks.admin.credentials-title"}} @open={{true}} @pad={{true}} @panelBodyClass="bg-white dark:bg-gray-800 mb-4">
+            {{#if this.fromEnvironment}}
+                <p class="quickbooks-admin-notice quickbooks-admin-environment-note" data-test-quickbooks-from-environment>{{t "quickbooks.admin.from-environment"}}</p>
+            {{else}}
+                <p class="quickbooks-admin-help">{{t "quickbooks.admin.credentials-help"}}</p>
+            {{/if}}
+            <InputGroup @name={{t "quickbooks.admin.client-id"}} @helpText={{t "quickbooks.admin.client-id-help"}}>
+                <input
+                    type="text"
+                    class="form-input w-full"
+                    autocomplete="off"
+                    spellcheck="false"
+                    aria-label={{t "quickbooks.admin.client-id"}}
+                    placeholder={{this.clientIdPlaceholder}}
+                    value={{this.shownClientId}}
+                    disabled={{this.fromEnvironment}}
+                    data-test-quickbooks-client-id
+                    {{on "input" this.setClientId}}
+                />
+            </InputGroup>
+            <InputGroup @name={{t "quickbooks.admin.client-secret"}} @helpText={{t "quickbooks.admin.client-secret-help"}}>
+                <input
+                    type="password"
+                    class="form-input w-full"
+                    autocomplete="new-password"
+                    aria-label={{t "quickbooks.admin.client-secret"}}
+                    placeholder={{this.clientSecretPlaceholder}}
+                    value={{this.clientSecret}}
+                    disabled={{this.fromEnvironment}}
+                    data-test-quickbooks-client-secret
+                    {{on "input" this.setClientSecret}}
+                />
+            </InputGroup>
+            <InputGroup @name={{t "quickbooks.admin.environment"}} @helpText={{t "quickbooks.admin.environment-help"}}>
+                <select
+                    class="form-select form-input w-full"
+                    aria-label={{t "quickbooks.admin.environment"}}
+                    disabled={{this.fromEnvironment}}
+                    data-test-quickbooks-environment
+                    {{on "change" this.setEnvironment}}
+                >
+                    {{#each this.environments as |environment|}}
+                        <option value={{environment.value}} selected={{eq environment.value this.shownEnvironment}}>{{environment.label}}</option>
+                    {{/each}}
+                </select>
+            </InputGroup>
+
+            {{#if this.testResult}}
+                <p class="quickbooks-admin-notice {{if this.testResult.ok 'is-success' 'is-error'}}" role="status" data-test-quickbooks-test-result>{{this.testResult.message}}</p>
+            {{/if}}
+
+            <p class="quickbooks-admin-help quickbooks-admin-test-help">{{t "quickbooks.admin.test-help"}}</p>
+            <div class="quickbooks-admin-actions">
+                <Button
+                    @size="sm"
+                    @icon="plug-circle-check"
+                    @text={{t "quickbooks.admin.test"}}
+                    @onClick={{perform this.test}}
+                    @isLoading={{this.test.isRunning}}
+                    @disabled={{not this.canTest}}
+                    data-test-quickbooks-test
+                />
+                {{#unless this.fromEnvironment}}
+                    <Button
+                        @type="primary"
+                        @size="sm"
+                        @icon="save"
+                        @text={{t "quickbooks.admin.save"}}
+                        @onClick={{perform this.save}}
+                        @isLoading={{this.save.isRunning}}
+                        @disabled={{this.save.isRunning}}
+                        data-test-quickbooks-save
+                    />
+                {{/unless}}
+            </div>
+        </ContentPanel>
+    {{/if}}
+</div>

@@ -1,0 +1,72 @@
+name: PHP CI
+
+on:
+  push:
+    branches: [ main ]
+    tags:
+      - 'v*'
+  pull_request:
+    branches: [ main, 'release/v*', 'dev-v*' ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup PHP
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: '8.2'
+        extensions: mbstring, xml, gd, zip, pdo_mysql, sockets, intl, bcmath, gmp
+        coverage: xdebug
+
+    - name: Update and Install additional packages
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y libzip-dev libgd-dev libfreetype6-dev libjpeg-dev libpng-dev imagemagick libmagickwand-dev libmemcached-dev libgeos-dev libgmp-dev default-mysql-client libicu-dev
+
+    - name: Validate composer.json
+      run: composer validate
+
+    - name: Install dependencies
+      run: composer install --prefer-dist --no-progress
+
+    # Composer blocks installing packages with known advisories; this also fails the
+    # build on any advisory against the resolved set, with no ignores.
+    - name: Audit dependencies
+      run: composer audit
+
+    # test:lint rather than lint: `composer lint` runs php-cs-fixer in fix mode, which
+    # rewrites files in the runner and exits 0 whatever the state of the branch.
+    - name: Run Lint
+      run: composer test:lint
+
+    - name: Run Static Analysis
+      run: composer test:types
+
+    # Pest resolves its autoloader from `vendor/`, and this package installs to
+    # server_vendor; scripts/pest-runner.php bridges that for the run.
+    - name: Run Tests
+      run: composer test:unit
+
+    - name: Generate Coverage Baseline
+      run: XDEBUG_MODE=coverage composer coverage:baseline
+
+    - name: Upload Coverage Baseline
+      uses: actions/upload-artifact@v4
+      with:
+        name: quickbooks-coverage-clover
+        path: coverage/clover.xml
+        if-no-files-found: error
+
+    - name: Upload coverage to Codecov
+      uses: codecov/codecov-action@v5
+      with:
+        token: ${{ secrets.CODECOV_TOKEN }}
+        files: coverage/clover.xml
+        disable_search: true
+        flags: backend
+        fail_ci_if_error: false

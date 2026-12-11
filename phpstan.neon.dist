@@ -1,0 +1,11 @@
+parameters:
+  # Level 8 is everything short of strict handling of `mixed`. QuickBooks's JSON and Eloquent's
+  # attributes are both untyped, so the two levels above it report every read of either.
+  level: 8
+  paths:
+      - server/src
+  # Eloquent models answer for their columns and relations through magic properties, and
+  # Ledger's models do not all declare them.
+  universalObjectCratesClasses:
+      - Illuminate\Database\Eloquent\Model
+  reportUnmatchedIgnoredErrors: true

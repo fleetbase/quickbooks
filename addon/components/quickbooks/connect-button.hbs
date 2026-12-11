@@ -1,0 +1,17 @@
+{{! Intuit's official "Connect to QuickBooks" button asset replaces this button before going live. }}
+<button
+    type="button"
+    class="quickbooks-connect-button"
+    disabled={{this.isDisabled}}
+    aria-busy={{if @isLoading "true" "false"}}
+    data-test-quickbooks-connect
+    {{on "click" this.connect}}
+    ...attributes
+>
+    <svg class="quickbooks-connect-button-icon" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+        <path d="M6.5 9.5l3-3" />
+        <path d="M7.2 4.6l1-1a3 3 0 0 1 4.2 4.2l-1 1" />
+        <path d="M8.8 11.4l-1 1a3 3 0 0 1-4.2-4.2l1-1" />
+    </svg>
+    <span>{{if this.isReconnect (t "quickbooks.connect.reconnect") (t "quickbooks.connect.connect")}}</span>
+</button>

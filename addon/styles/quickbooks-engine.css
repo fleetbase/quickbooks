@@ -1,0 +1,248 @@
+/*
+ * Plain CSS on purpose: no utility classes the console might not have built, so these
+ * components look the same in any console that loads the ready-built engine.
+ */
+
+/* Connect to QuickBooks. Text and a link glyph in neutral colours; Intuit's artwork is not used. */
+.quickbooks-connect-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.875rem;
+    border: 1px solid #111827;
+    border-radius: 0.375rem;
+    background-color: #1f2937;
+    color: #fff;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.25rem;
+    cursor: pointer;
+    transition: background-color 120ms ease-in-out;
+}
+
+/* The console's dark theme sets this attribute, on the body or on a part of the page. */
+[data-theme='dark'] .quickbooks-connect-button {
+    border-color: #d1d5db;
+    background-color: #f3f4f6;
+    color: #111827;
+}
+
+.quickbooks-connect-button:focus-visible {
+    outline: 2px solid #9ca3af;
+    outline-offset: 2px;
+}
+
+.quickbooks-connect-button:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.quickbooks-connect-button:hover:not(:disabled) {
+    background-color: #374151;
+}
+
+[data-theme='dark'] .quickbooks-connect-button:hover:not(:disabled) {
+    background-color: #e5e7eb;
+}
+
+.quickbooks-connect-button[aria-busy='true'] .quickbooks-connect-button-icon {
+    animation: quickbooks-connect-pulse 1s ease-in-out infinite;
+}
+
+@keyframes quickbooks-connect-pulse {
+    50% {
+        opacity: 0.35;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .quickbooks-connect-button {
+        transition: none;
+    }
+
+    .quickbooks-connect-button[aria-busy='true'] .quickbooks-connect-button-icon {
+        animation: none;
+        opacity: 0.5;
+    }
+}
+
+/* The Options tab: what the connected company's settings mean for sync. */
+.quickbooks-badge {
+    display: inline-block;
+    margin-bottom: 0.75rem;
+    padding: 0.125rem 0.5rem;
+    border: 1px solid #fcd34d;
+    border-radius: 9999px;
+    background-color: #fffbeb;
+    color: #92400e;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.25rem;
+}
+
+.quickbooks-notices {
+    margin: 0.75rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.quickbooks-notice {
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #d1d5db;
+    border-radius: 0.375rem;
+    background-color: #f9fafb;
+    color: #374151;
+    font-size: 0.875rem;
+    line-height: 1.375rem;
+}
+
+.quickbooks-notice + .quickbooks-notice {
+    margin-top: 0.5rem;
+}
+
+.quickbooks-notice.is-warning {
+    border-color: #fcd34d;
+    background-color: #fffbeb;
+    color: #92400e;
+}
+
+/* The administrator's setup screen. */
+.quickbooks-admin-help {
+    margin-bottom: 0.75rem;
+    color: #4b5563;
+    font-size: 0.875rem;
+    line-height: 1.375rem;
+}
+
+.quickbooks-admin-test-help {
+    margin-top: 1rem;
+    margin-bottom: 0;
+}
+
+.quickbooks-admin-urls {
+    margin: 0;
+}
+
+.quickbooks-admin-url + .quickbooks-admin-url {
+    margin-top: 0.75rem;
+}
+
+.quickbooks-admin-url-label {
+    margin-bottom: 0.25rem;
+    color: #374151;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.25rem;
+}
+
+.quickbooks-admin-copy {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+}
+
+.quickbooks-admin-code {
+    flex: 1 1 0%;
+    min-width: 0;
+    padding: 0.375rem 0.5rem;
+    overflow-x: auto;
+    border-radius: 0.25rem;
+    background-color: #f3f4f6;
+    color: #111827;
+    font-size: 0.75rem;
+    white-space: nowrap;
+}
+
+.quickbooks-admin-notice {
+    margin-top: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #d1d5db;
+    border-radius: 0.375rem;
+    background-color: #f9fafb;
+    color: #374151;
+    font-size: 0.875rem;
+    line-height: 1.375rem;
+}
+
+.quickbooks-admin-environment-note {
+    margin-top: 0;
+    margin-bottom: 0.75rem;
+}
+
+.quickbooks-admin-notice.is-success {
+    border-color: #86efac;
+    background-color: #f0fdf4;
+    color: #166534;
+}
+
+.quickbooks-admin-notice.is-warning {
+    border-color: #fcd34d;
+    background-color: #fffbeb;
+    color: #92400e;
+}
+
+.quickbooks-admin-notice.is-error {
+    border-color: #fca5a5;
+    background-color: #fef2f2;
+    color: #991b1b;
+}
+
+.quickbooks-admin-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    margin-top: 1rem;
+}
+
+/* The same components in the dark theme. */
+[data-theme='dark'] .quickbooks-notice {
+    border-color: #4b5563;
+    background-color: #1f2937;
+    color: #e5e7eb;
+}
+
+[data-theme='dark'] .quickbooks-badge,
+[data-theme='dark'] .quickbooks-notice.is-warning {
+    border-color: #92400e;
+    background-color: #451a03;
+    color: #fde68a;
+}
+
+[data-theme='dark'] .quickbooks-admin-help {
+    color: #d1d5db;
+}
+
+[data-theme='dark'] .quickbooks-admin-url-label {
+    color: #e5e7eb;
+}
+
+[data-theme='dark'] .quickbooks-admin-code {
+    background-color: #111827;
+    color: #f3f4f6;
+}
+
+[data-theme='dark'] .quickbooks-admin-notice {
+    border-color: #4b5563;
+    background-color: #1f2937;
+    color: #e5e7eb;
+}
+
+[data-theme='dark'] .quickbooks-admin-notice.is-success {
+    border-color: #166534;
+    background-color: #052e16;
+    color: #bbf7d0;
+}
+
+[data-theme='dark'] .quickbooks-admin-notice.is-warning {
+    border-color: #92400e;
+    background-color: #451a03;
+    color: #fde68a;
+}
+
+[data-theme='dark'] .quickbooks-admin-notice.is-error {
+    border-color: #991b1b;
+    background-color: #450a0a;
+    color: #fecaca;
+}

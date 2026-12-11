@@ -1,0 +1,26 @@
+<div class="quickbooks-options-form" data-test-quickbooks-options ...attributes>
+    {{#if this.isSandbox}}
+        <span class="quickbooks-badge" data-test-quickbooks-sandbox>{{t "quickbooks.notices.sandbox"}}</span>
+    {{/if}}
+    <InputGroup @name={{t "quickbooks.options.item-name"}} @helpText={{t "quickbooks.options.item-name-help"}}>
+        <input
+            type="text"
+            class="form-input w-full"
+            autocomplete="off"
+            maxlength="100"
+            aria-label={{t "quickbooks.options.item-name"}}
+            placeholder={{this.defaultItemName}}
+            value={{this.itemName}}
+            disabled={{@disabled}}
+            data-test-quickbooks-item-name
+            {{on "input" this.setItemName}}
+        />
+    </InputGroup>
+    {{#if this.notices.length}}
+        <ul class="quickbooks-notices" data-test-quickbooks-notices>
+            {{#each this.notices as |notice|}}
+                <li class="quickbooks-notice {{if notice.warning 'is-warning'}}" data-test-quickbooks-notice={{notice.id}}>{{notice.text}}</li>
+            {{/each}}
+        </ul>
+    {{/if}}
+</div>

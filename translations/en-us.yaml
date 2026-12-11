@@ -1,0 +1,49 @@
+quickbooks:
+  extension-name: QuickBooks Online
+  card:
+    description: Send invoices and payments to QuickBooks Online.
+  connect:
+    connect: Connect to QuickBooks
+    reconnect: Reconnect to QuickBooks
+  options:
+    item-name: Product or service used on invoice lines
+    item-name-help: QuickBooks needs a product or service on every invoice line. Fleetbase uses one, and creates it in QuickBooks if it does not exist. Its income account follows the sales account chosen under Mapping.
+  notices:
+    sandbox: Sandbox company
+    reconnect: Reconnect before {date} to keep syncing.
+    invoice-numbers: QuickBooks assigns its own invoice numbers until Custom transaction numbers is turned on in QuickBooks.
+    tax-automated: QuickBooks calculates US sales tax. Fleetbase sends its own tax total so both systems show the same amount.
+    tax-off: Sales tax is off in this QuickBooks company. Invoices with tax will not sync until it is turned on.
+    tax-codes: Each tax rate is matched to a QuickBooks tax code under Mapping.
+    multi-currency-off: Multi-currency is off in QuickBooks, so only invoices in the home currency sync.
+  admin:
+    menu-title: QuickBooks app
+    loading: Loading the QuickBooks app settings...
+    load-failed: The QuickBooks app settings could not be loaded.
+    urls-title: Paste these into your app in the Intuit developer portal
+    urls-help: Each address has to match exactly.
+    redirect-uri: Redirect URI
+    launch-url: Launch URL
+    disconnect-url: Disconnect URL
+    reconnect-url: Connect/Reconnect URL
+    redirect-uri-refused: Intuit only redirects to https addresses (http://localhost is allowed with sandbox keys).
+    copy: Copy
+    copied: "{label} copied."
+    copy-failed: The address could not be copied. Select it and copy it by hand.
+    credentials-title: QuickBooks app keys
+    credentials-help: Create an app in the Intuit developer portal, then enter its client ID and client secret here. They are stored encrypted and used for every company on this instance.
+    from-environment: The keys come from this server's environment (QUICKBOOKS_CLIENT_ID and QUICKBOOKS_CLIENT_SECRET), so they cannot be changed here. Change them in the environment.
+    set-in-environment: Set in the server environment
+    client-id: Client ID
+    client-id-help: From your app in the Intuit developer portal, under Keys and credentials.
+    client-secret: Client secret
+    client-secret-help: Shown next to the client ID. Leave this empty to keep the secret already saved.
+    environment: Environment
+    environment-help: Intuit gives an app separate keys for each. Sandbox keys only connect sandbox companies.
+    environment-production: Production
+    environment-sandbox: Sandbox
+    save: Save
+    saved: QuickBooks app keys saved.
+    test: Test
+    test-help: Test asks Intuit whether it accepts the keys in use. Save first to test what you typed.
+    test-failed: The test could not be run.
