@@ -4,6 +4,9 @@ parameters:
   level: 8
   paths:
       - server/src
+  # Laravel's global helpers, declared for analysis: see the file.
+  scanFiles:
+      - phpstan/laravel-helpers.php
   # Eloquent models answer for their columns and relations through magic properties, and
   # Ledger's models do not all declare them.
   universalObjectCratesClasses:

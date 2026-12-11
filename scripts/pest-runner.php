@@ -7,14 +7,15 @@ declare(strict_types=1);
  *
  * Pest takes the folder above `vendor/` as the project and loads `vendor/autoload.php` from
  * it (pestphp/pest#920), but Composer installs this package's dependencies into
- * `server_vendor/`. So for the length of a run there is a `vendor` entry in this folder:
+ * `server_vendor/`. So for the length of a run there is a small `vendor` folder here, holding
+ * Pest's launcher and an autoloader that defers to the real one: this package's own after
+ * `composer install`, else a Ledger checkout's (see locate-ledger.php).
  *
- *   - after `composer install`, a link to `server_vendor/`;
- *   - without it, when a Ledger checkout is used for the dependencies (see locate-ledger.php),
- *     a small folder holding Pest's launcher and an autoloader that defers to that checkout's.
- *     A link would not do there: PHP resolves it, and Pest would take Ledger as the project.
+ * Not a link to `server_vendor/`: PHP resolves links, so Pest's launcher would run from
+ * `server_vendor/` and find the autoloader pest-bootstrap.php already loaded under the same
+ * real path. Pest then ran no tests and printed nothing.
  *
- * Either is removed when the run ends, so it cannot enter a release.
+ * The folder is removed when the run ends, so it cannot enter a release.
  */
 
 $root   = dirname(__DIR__);
@@ -22,10 +23,9 @@ $ledger = require __DIR__ . '/locate-ledger.php';
 $vendor = $root . '/vendor';
 
 $ownVendor = $root . '/server_vendor';
-$useOwn    = is_file($ownVendor . '/pestphp/pest/bin/pest');
-$borrowed  = !$useOwn && $ledger !== null ? $ledger . '/server_vendor' : null;
+$source    = is_file($ownVendor . '/pestphp/pest/bin/pest') ? $ownVendor : ($ledger !== null ? $ledger . '/server_vendor' : null);
 
-if (!$useOwn && ($borrowed === null || !is_file($borrowed . '/pestphp/pest/bin/pest'))) {
+if ($source === null || !is_file($source . '/pestphp/pest/bin/pest')) {
     fwrite(STDERR, "Unable to find Pest. Run composer install first, or point LEDGER_PATH at a Ledger checkout that has its dependencies installed.\n");
     exit(1);
 }
@@ -35,18 +35,11 @@ if (file_exists($vendor) || is_link($vendor)) {
         fwrite(STDERR, "A vendor entry that does not hold Pest is in the way. Remove it and run again.\n");
         exit(1);
     }
-} elseif ($useOwn) {
-    symlink('server_vendor', $vendor);
-    register_shutdown_function(static function () use ($vendor): void {
-        if (is_link($vendor) && readlink($vendor) === 'server_vendor') {
-            unlink($vendor);
-        }
-    });
 } else {
     $launcher = $vendor . '/pestphp/pest/bin';
     mkdir($launcher, 0777, true);
-    copy($borrowed . '/pestphp/pest/bin/pest', $launcher . '/pest');
-    file_put_contents($vendor . '/autoload.php', '<?php return require ' . var_export($borrowed . '/autoload.php', true) . ";\n");
+    copy($source . '/pestphp/pest/bin/pest', $launcher . '/pest');
+    file_put_contents($vendor . '/autoload.php', '<?php return require ' . var_export($source . '/autoload.php', true) . ";\n");
 
     register_shutdown_function(static function () use ($vendor): void {
         // Only what was put there above: two files and the folders made for them.
