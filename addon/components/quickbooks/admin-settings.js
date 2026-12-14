@@ -81,11 +81,11 @@ export default class QuickBooksAdminSettingsComponent extends Component {
     }
 
     get clientIdPlaceholder() {
-        return this.fromEnvironment ? this.intl.t('quickbooks.admin.set-in-environment') : '';
+        return this.fromEnvironment ? this.intl.t('quickbooks.admin.set-in-environment') : this.intl.t('quickbooks.admin.client-id-placeholder');
     }
 
     get clientSecretPlaceholder() {
-        return this.fromEnvironment ? this.intl.t('quickbooks.admin.set-in-environment') : this.secretMask;
+        return this.fromEnvironment ? this.intl.t('quickbooks.admin.set-in-environment') : this.secretMask || this.intl.t('quickbooks.admin.client-secret-placeholder');
     }
 
     get canTest() {
