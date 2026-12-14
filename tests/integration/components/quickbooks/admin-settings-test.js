@@ -94,6 +94,8 @@ module('Integration | Component | quickbooks/admin-settings', function (hooks) {
         assert.dom('[data-test-quickbooks-redirect-refused]').doesNotExist();
         assert.dom('[data-test-quickbooks-client-id]').hasValue('');
         assert.dom('[data-test-quickbooks-client-secret]').hasValue('');
+        assert.dom('[data-test-quickbooks-client-id]').hasAttribute('placeholder', this.t('quickbooks.admin.client-id-placeholder'));
+        assert.dom('[data-test-quickbooks-client-secret]').hasAttribute('placeholder', this.t('quickbooks.admin.client-secret-placeholder'));
         assert.dom('[data-test-quickbooks-environment]').hasValue('production');
         assert.deepEqual(
             findAll('[data-test-quickbooks-environment] option').map((option) => [option.value, option.textContent.trim()]),

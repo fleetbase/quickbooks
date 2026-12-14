@@ -46,7 +46,7 @@ module('Unit | extension', function (hooks) {
         assert.strictEqual(value.key, 'quickbooks');
         assert.strictEqual(value.label, 'quickbooks.extension-name');
         assert.strictEqual(value.description, 'quickbooks.card.description');
-        assert.strictEqual(value.logo, '/engines-dist/images/quickbooks-sync.svg');
+        assert.true(value.logo.startsWith('data:image/png;base64,'), 'the logo is inlined');
 
         for (const [slot, name] of [
             ['connectButton', 'quickbooks/connect-button'],

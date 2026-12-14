@@ -35,8 +35,10 @@ quickbooks:
     from-environment: The keys come from this server's environment (QUICKBOOKS_CLIENT_ID and QUICKBOOKS_CLIENT_SECRET), so they cannot be changed here. Change them in the environment.
     set-in-environment: Set in the server environment
     client-id: Client ID
+    client-id-placeholder: Paste the client ID of your Intuit app
     client-id-help: From your app in the Intuit developer portal, under Keys and credentials.
     client-secret: Client secret
+    client-secret-placeholder: Paste the client secret of your Intuit app
     client-secret-help: Shown next to the client ID. Leave this empty to keep the secret already saved.
     environment: Environment
     environment-help: Intuit gives an app separate keys for each. Sandbox keys only connect sandbox companies.
