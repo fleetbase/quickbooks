@@ -154,6 +154,15 @@ test('a 429 waits for as long as QuickBooks says, or for the configured time', f
         ->and($atOnce->retryAt->format('H:i:s'))->toBe('10:00:01');
 });
 
+test('a 429 reads a wait given as a date, and never waits longer than the cap', function (string $retryAfter, string $until) {
+    expect(quickbooksClassified(429, '', ['Retry-After' => [$retryAfter]])->retryAt->format('H:i:s'))->toBe($until);
+})->with([
+    'a date'                 => ['Fri, 11 Dec 2026 10:02:00 GMT', '10:02:00'],
+    'a date already past'    => ['Fri, 11 Dec 2026 09:00:00 GMT', '10:00:01'],
+    'something unreadable'   => ['soon', '10:01:00'],
+    'a day, more than a cap' => ['86400', '10:15:00'],
+]);
+
 test('a 5xx is retried', function (int $status, string $body) {
     $error = quickbooksClassified($status, $body);
 

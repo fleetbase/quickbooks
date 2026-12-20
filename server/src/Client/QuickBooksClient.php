@@ -7,6 +7,7 @@ use Fleetbase\Ledger\Accounting\AccountingSync;
 use Fleetbase\Ledger\Accounting\AccountingSyncException;
 use Fleetbase\Ledger\Models\AccountingConnection;
 use Fleetbase\QuickBooks\Auth\AppCredentials;
+use Fleetbase\QuickBooks\Support\RetryAfter;
 use Illuminate\Contracts\Cache\Repository as Cache;
 use Illuminate\Http\Client\Factory as HttpFactory;
 
@@ -117,7 +118,7 @@ class QuickBooksClient
         $transactionId = $response->header('intuit_tid') ?: null;
 
         if ($response->status() === 429) {
-            $this->pause((string) $realm, max(1, (int) ($response->header('Retry-After') ?: config('quickbooks.throttle_wait', 60))));
+            $this->pause((string) $realm, RetryAfter::seconds($response->header('Retry-After')));
         }
 
         if (!$response->successful()) {

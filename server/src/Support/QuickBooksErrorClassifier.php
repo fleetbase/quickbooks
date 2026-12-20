@@ -67,7 +67,7 @@ class QuickBooksErrorClassifier
         // The status first: a token endpoint that is over its limit or down also names an
         // `error`, and that is no reason to ask anyone to reconnect.
         if ($status === 429) {
-            $retryAt                  = CarbonImmutable::now()->addSeconds(max(1, (int) ($exception->header('Retry-After') ?: config('quickbooks.throttle_wait', 60))));
+            $retryAt                  = CarbonImmutable::now()->addSeconds(RetryAfter::seconds($exception->header('Retry-After')));
             [$class, $code, $message] = [SyncError::WAIT, 'rate_limit', $this->limitMessage($retryAt)];
         } elseif ($status >= 500) {
             [$class, $code, $message] = [SyncError::RETRY, 'unavailable', 'QuickBooks is unavailable right now. Ledger will try again by itself.'];

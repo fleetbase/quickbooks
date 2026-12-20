@@ -257,6 +257,10 @@ test('a 429 is thrown, and later calls for that company are refused unsent until
     'no time given'               => [[], null, '2026-12-11 10:01:00'],
     'no time given, config says'  => [[], 300, '2026-12-11 10:05:00'],
     'a wait of nothing is a wait' => [['Retry-After' => '0'], 0, '2026-12-11 10:00:01'],
+    'QuickBooks names a time'     => [['Retry-After' => 'Fri, 11 Dec 2026 10:02:00 GMT'], null, '2026-12-11 10:02:00'],
+    'a time already past'         => [['Retry-After' => 'Fri, 11 Dec 2026 09:00:00 GMT'], null, '2026-12-11 10:00:01'],
+    'a wait it cannot read'       => [['Retry-After' => 'soon'], null, '2026-12-11 10:01:00'],
+    'a very long wait is capped'  => [['Retry-After' => '86400'], null, '2026-12-11 10:15:00'],
 ]);
 
 test('the pause is kept in the cache, so every worker sees it', function () {
