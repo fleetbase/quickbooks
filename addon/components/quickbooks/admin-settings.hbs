@@ -71,6 +71,21 @@
                         {{/each}}
                     </select>
                 </InputGroup>
+                {{#if this.takesWebhooks}}
+                    <InputGroup @name={{t "quickbooks.admin.webhook-token"}} @helpText={{t "quickbooks.admin.webhook-token-help"}}>
+                        <input
+                            type="password"
+                            class="form-input w-full"
+                            autocomplete="new-password"
+                            aria-label={{t "quickbooks.admin.webhook-token"}}
+                            placeholder={{this.webhookTokenPlaceholder}}
+                            value={{this.webhookToken}}
+                            disabled={{this.fromEnvironment}}
+                            data-test-quickbooks-webhook-token
+                            {{on "input" this.setWebhookToken}}
+                        />
+                    </InputGroup>
+                {{/if}}
 
                 {{#if this.testResult}}
                     <p class="quickbooks-admin-notice {{if this.testResult.ok 'is-success' 'is-error'}}" role="status" data-test-quickbooks-test-result>{{this.testResult.message}}</p>

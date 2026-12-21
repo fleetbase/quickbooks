@@ -2,6 +2,7 @@
 
 namespace Fleetbase\QuickBooks\Http\Controllers;
 
+use Fleetbase\Ledger\Accounting\Contracts\ReceivesWebhooks;
 use Fleetbase\Ledger\Accounting\Services\ConnectionManager;
 use Fleetbase\QuickBooks\Auth\AppCredentials;
 use Fleetbase\QuickBooks\Auth\QuickBooksOAuth;
@@ -33,6 +34,11 @@ class QuickBooksAppController extends Controller
             'reconnect_url' => $console,
             // Where Intuit sends a user who disconnected the app inside QuickBooks.
             'disconnect_url' => $this->disconnectUrl(),
+            // Where Intuit sends webhooks, on a Ledger that takes them; and whether the verifier
+            // token that checks them is set, so payments are read back.
+            'webhooks'       => interface_exists(ReceivesWebhooks::class),
+            'webhook_url'    => interface_exists(ReceivesWebhooks::class) ? $this->apiUrl('ledger/accounting/quickbooks/webhook') : null,
+            'webhook_ready'  => $credentials->webhookVerifierToken() !== null,
             'configured'     => $credentials->configured(),
             'source'         => $credentials->source(),
             'environment'    => $credentials->environment(),
@@ -61,12 +67,20 @@ class QuickBooksAppController extends Controller
      */
     protected function disconnectUrl(): ?string
     {
+        return $this->apiUrl(trim((string) config('quickbooks.api.routing.prefix', 'quickbooks'), '/') . '/disconnected');
+    }
+
+    /**
+     * An address on this instance's API, from the base Ledger builds its redirect URI on.
+     */
+    protected function apiUrl(string $path): ?string
+    {
         try {
             $base = app(ConnectionManager::class)->redirectBase();
         } catch (\Throwable) {
             return null;
         }
 
-        return rtrim($base, '/') . '/' . trim((string) config('quickbooks.api.routing.prefix', 'quickbooks'), '/') . '/disconnected';
+        return rtrim($base, '/') . '/' . $path;
     }
 }

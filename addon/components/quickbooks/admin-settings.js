@@ -17,6 +17,8 @@ const URLS = [
     { id: 'launch-url', key: 'launch_url', labelKey: 'quickbooks.admin.launch-url' },
     { id: 'disconnect-url', key: 'disconnect_url', labelKey: 'quickbooks.admin.disconnect-url' },
     { id: 'reconnect-url', key: 'reconnect_url', labelKey: 'quickbooks.admin.reconnect-url' },
+    // Only on a Ledger that takes webhooks.
+    { id: 'webhook-url', key: 'webhook_url', labelKey: 'quickbooks.admin.webhook-url' },
 ];
 
 function environmentOf(value) {
@@ -44,6 +46,9 @@ export default class QuickBooksAdminSettingsComponent extends Component {
     /** The secret as Ledger shows it once one is stored: a mask, never the value. */
     @tracked secretMask = '';
     @tracked environment = ENVIRONMENT_PRODUCTION;
+    @tracked webhookToken = '';
+    /** The webhook verifier token as Ledger shows it once one is stored: a mask, never the value. */
+    @tracked webhookTokenMask = '';
     @tracked error = null;
     @tracked testResult = null;
 
@@ -88,6 +93,15 @@ export default class QuickBooksAdminSettingsComponent extends Component {
         return this.fromEnvironment ? this.intl.t('quickbooks.admin.set-in-environment') : this.secretMask || this.intl.t('quickbooks.admin.client-secret-placeholder');
     }
 
+    /** The verifier token is only asked for where Ledger takes webhooks. */
+    get takesWebhooks() {
+        return Boolean(this.app?.webhooks);
+    }
+
+    get webhookTokenPlaceholder() {
+        return this.fromEnvironment ? this.intl.t('quickbooks.admin.set-in-environment') : this.webhookTokenMask || this.intl.t('quickbooks.admin.webhook-token-placeholder');
+    }
+
     get canTest() {
         return Boolean(this.app?.configured) && this.test.isIdle;
     }
@@ -110,11 +124,7 @@ export default class QuickBooksAdminSettingsComponent extends Component {
     @task *save() {
         try {
             // An empty secret keeps the stored one; that is Ledger's rule for every provider.
-            const credentials = yield this.fetch.put(
-                CREDENTIALS_PATH,
-                { values: { client_id: this.clientId.trim(), client_secret: this.clientSecret.trim(), environment: this.environment } },
-                { namespace: LEDGER_NAMESPACE }
-            );
+            const credentials = yield this.fetch.put(CREDENTIALS_PATH, { values: this.values() }, { namespace: LEDGER_NAMESPACE });
 
             this.accept(credentials);
             this.app = yield this.fetch.get('app', {}, { namespace: QUICKBOOKS_NAMESPACE });
@@ -133,12 +143,25 @@ export default class QuickBooksAdminSettingsComponent extends Component {
         }
     }
 
+    /** What is saved. The verifier token only goes where Ledger takes webhooks; empty keeps the stored one. */
+    values() {
+        const values = { client_id: this.clientId.trim(), client_secret: this.clientSecret.trim(), environment: this.environment };
+
+        if (this.takesWebhooks) {
+            values.webhook_verifier_token = this.webhookToken.trim();
+        }
+
+        return values;
+    }
+
     accept(credentials) {
         const values = credentials?.values ?? {};
 
         this.clientId = typeof values.client_id === 'string' ? values.client_id : '';
         this.secretMask = typeof values.client_secret === 'string' ? values.client_secret : '';
         this.clientSecret = '';
+        this.webhookTokenMask = typeof values.webhook_verifier_token === 'string' ? values.webhook_verifier_token : '';
+        this.webhookToken = '';
         // Nothing saved yet: start from the environment the server would use.
         this.environment = environmentOf(values.environment ?? this.app?.environment);
     }
@@ -149,6 +172,10 @@ export default class QuickBooksAdminSettingsComponent extends Component {
 
     @action setClientSecret(event) {
         this.clientSecret = event.target.value;
+    }
+
+    @action setWebhookToken(event) {
+        this.webhookToken = event.target.value;
     }
 
     @action setEnvironment(event) {

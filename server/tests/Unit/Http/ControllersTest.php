@@ -30,6 +30,9 @@ test('the setup screen gets every address to register at Intuit, and where the k
         'launch_url'           => 'https://console.example.test/ledger/settings/accounting-sync',
         'reconnect_url'        => 'https://console.example.test/ledger/settings/accounting-sync',
         'disconnect_url'       => 'https://api.example.test/quickbooks/disconnected',
+        'webhooks'             => true,
+        'webhook_url'          => 'https://api.example.test/ledger/accounting/quickbooks/webhook',
+        'webhook_ready'        => false,
         'configured'           => true,
         'source'               => 'env',
         'environment'          => 'production',
@@ -48,6 +51,31 @@ test('a redirect address Intuit would refuse is flagged, an unknown console leav
         ->and($data['reconnect_url'])->toBeNull()
         ->and($data['environment'])->toBe('sandbox')
         ->and(json_encode($data))->not->toContain('client-secret');
+});
+
+test('the setup screen says when the webhook verifier token is set', function () {
+    config()->set('quickbooks.webhook_verifier_token', 'verifier-token');
+
+    $data = (new QuickBooksAppController())->show(new AppCredentials())->getData(true);
+
+    expect($data['webhook_ready'])->toBeTrue()
+        ->and(json_encode($data))->not->toContain('verifier-token');
+});
+
+test('when Ledger cannot say where the API is, the addresses built on it are left empty', function () {
+    config()->set('quickbooks.redirect_uri', 'https://qbo.example.test/ledger/accounting/quickbooks/callback');
+    app()->bind(Fleetbase\Ledger\Accounting\Services\ConnectionManager::class, fn () => throw new RuntimeException('Ledger is not ready.'));
+
+    try {
+        $data = (new QuickBooksAppController())->show(new AppCredentials())->getData(true);
+    } finally {
+        app()->offsetUnset(Fleetbase\Ledger\Accounting\Services\ConnectionManager::class);
+    }
+
+    expect($data['disconnect_url'])->toBeNull()
+        ->and($data['webhook_url'])->toBeNull()
+        ->and($data['webhooks'])->toBeTrue()
+        ->and($data['redirect_uri'])->toBe('https://qbo.example.test/ledger/accounting/quickbooks/callback');
 });
 
 test('the test button reports what Intuit made of the keys', function () {

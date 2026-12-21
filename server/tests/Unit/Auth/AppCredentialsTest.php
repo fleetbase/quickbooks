@@ -159,3 +159,25 @@ test('Intuit only redirects to https, or to http on localhost', function () {
         ->and($credentials->redirectUriIsAllowed('not a url'))->toBeFalse()
         ->and($credentials->redirectUriIsAllowed(''))->toBeFalse();
 });
+
+test('the webhook verifier token comes from wherever the keys come from', function () {
+    $credentials = new AppCredentials();
+    expect($credentials->webhookVerifierToken())->toBeNull();
+
+    AccountingCredentials::saveApp('quickbooks', ['client_id' => 'saved-id', 'client_secret' => 'saved-secret', 'webhook_verifier_token' => ' saved-token ']);
+    expect($credentials->webhookVerifierToken())->toBe('saved-token');
+
+    // Keys from the environment take the environment's token, never the saved one.
+    config()->set('quickbooks.client_id', 'env-id');
+    config()->set('quickbooks.client_secret', 'env-secret');
+    expect($credentials->webhookVerifierToken())->toBeNull();
+
+    config()->set('quickbooks.webhook_verifier_token', 'env-token');
+    expect($credentials->webhookVerifierToken())->toBe('env-token');
+});
+
+test('a blank saved webhook verifier token is no token', function () {
+    AccountingCredentials::saveApp('quickbooks', ['client_id' => 'saved-id', 'client_secret' => 'saved-secret', 'webhook_verifier_token' => '   ']);
+
+    expect((new AppCredentials())->webhookVerifierToken())->toBeNull();
+});

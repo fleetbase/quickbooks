@@ -3,8 +3,10 @@
 namespace Fleetbase\QuickBooks\Providers;
 
 use Fleetbase\Ledger\Accounting\AccountingProviderRegistry;
+use Fleetbase\Ledger\Accounting\Contracts\ReceivesWebhooks;
 use Fleetbase\Providers\CoreServiceProvider;
 use Fleetbase\QuickBooks\QuickBooksProvider;
+use Fleetbase\QuickBooks\QuickBooksWebhookProvider;
 
 // @codeCoverageIgnoreStart
 if (!class_exists(CoreServiceProvider::class)) {
@@ -67,12 +69,21 @@ class QuickBooksServiceProvider extends CoreServiceProvider
     }
 
     /**
-     * Add QuickBooks to an accounting provider registry, unless it is already there.
+     * Whether the installed Ledger takes webhooks from accounting providers.
+     */
+    protected static function ledgerReceivesWebhooks(): bool
+    {
+        return interface_exists(ReceivesWebhooks::class);
+    }
+
+    /**
+     * Add QuickBooks to an accounting provider registry, unless it is already there. On a Ledger
+     * that takes webhooks, it is the provider that can read payments back.
      */
     public static function registerAccountingProvider(AccountingProviderRegistry $registry): void
     {
         if (!$registry->has(QuickBooksProvider::KEY)) {
-            $registry->register(QuickBooksProvider::KEY, QuickBooksProvider::class);
+            $registry->register(QuickBooksProvider::KEY, static::ledgerReceivesWebhooks() ? QuickBooksWebhookProvider::class : QuickBooksProvider::class);
         }
     }
 }
