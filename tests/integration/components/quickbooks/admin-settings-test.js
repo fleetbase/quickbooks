@@ -1,6 +1,6 @@
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'dummy/tests/helpers';
-import { render, click, fillIn, select, findAll } from '@ember/test-helpers';
+import { render, click, fillIn, findAll, settled } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
 import Service from '@ember/service';
 
@@ -69,6 +69,14 @@ module('Integration | Component | quickbooks/admin-settings', function (hooks) {
         );
 
         this.t = (key, options) => this.owner.lookup('service:intl').t(key, options);
+
+        // The window's settings bar: what this page reports to it, and its Save.
+        this.draft = () => this.owner.lookup('service:settings-draft').sources[0];
+        this.saveFromBar = async () => {
+            await this.draft().save();
+            await settled();
+        };
+        this.chooseEnvironment = (value) => click(`[data-test-quickbooks-environment] [role="radio"]:nth-child(${value === 'sandbox' ? 2 : 1})`);
     });
 
     test('it loads the addresses from QuickBooks and the keys from Ledger', async function (assert) {
@@ -81,7 +89,7 @@ module('Integration | Component | quickbooks/admin-settings', function (hooks) {
         assert.deepEqual(
             findAll('[data-test-quickbooks-url]').map((row) => [
                 row.getAttribute('data-test-quickbooks-url'),
-                row.querySelector('dt').textContent.trim(),
+                row.querySelector('[data-settings-label]').textContent.trim(),
                 row.querySelector('code').textContent.trim(),
             ]),
             [
@@ -96,14 +104,12 @@ module('Integration | Component | quickbooks/admin-settings', function (hooks) {
         assert.dom('[data-test-quickbooks-client-secret]').hasValue('');
         assert.dom('[data-test-quickbooks-client-id]').hasAttribute('placeholder', this.t('quickbooks.admin.client-id-placeholder'));
         assert.dom('[data-test-quickbooks-client-secret]').hasAttribute('placeholder', this.t('quickbooks.admin.client-secret-placeholder'));
-        assert.dom('[data-test-quickbooks-environment]').hasValue('production');
+        assert.dom('[data-test-quickbooks-environment] [aria-checked="true"]').hasText('Production');
         assert.deepEqual(
-            findAll('[data-test-quickbooks-environment] option').map((option) => [option.value, option.textContent.trim()]),
-            [
-                ['production', 'Production'],
-                ['sandbox', 'Sandbox'],
-            ]
+            findAll('[data-test-quickbooks-environment] [role="radio"]').map((option) => option.textContent.trim()),
+            ['Production', 'Sandbox']
         );
+        assert.deepEqual(this.draft().fields, [], 'nothing changed yet');
     });
 
     test('before anything is saved the environment is the one the server would use', async function (assert) {
@@ -111,7 +117,7 @@ module('Integration | Component | quickbooks/admin-settings', function (hooks) {
 
         await render(hbs`<Quickbooks::AdminSettings />`);
 
-        assert.dom('[data-test-quickbooks-environment]').hasValue('sandbox');
+        assert.dom('[data-test-quickbooks-environment] [aria-checked="true"]').hasText('Sandbox');
     });
 
     test('a stored secret is shown as its mask and never as a value', async function (assert) {
@@ -123,19 +129,22 @@ module('Integration | Component | quickbooks/admin-settings', function (hooks) {
         assert.dom('[data-test-quickbooks-client-id]').hasValue('saved-id');
         assert.dom('[data-test-quickbooks-client-secret]').hasValue('');
         assert.dom('[data-test-quickbooks-client-secret]').hasAttribute('placeholder', MASK);
-        assert.dom('[data-test-quickbooks-environment]').hasValue('sandbox');
+        assert.dom('[data-test-quickbooks-environment] [aria-checked="true"]').hasText('Sandbox');
     });
 
-    test('saving sends the values to Ledger and reads the app again', async function (assert) {
+    test('the settings bar saves the values to Ledger, and the app is read again', async function (assert) {
         await render(hbs`<Quickbooks::AdminSettings />`);
 
         await fillIn('[data-test-quickbooks-client-id]', '  new-id ');
         await fillIn('[data-test-quickbooks-client-secret]', 'new-secret');
-        await select('[data-test-quickbooks-environment]', 'sandbox');
+        await this.chooseEnvironment('sandbox');
+
+        assert.deepEqual(this.draft().fields, ['Client ID', 'Client secret', 'Environment'], 'the bar names what changed');
+        assert.dom('[data-test-quickbooks-test-unsaved]').exists('Test uses the saved keys, and says so');
 
         this.answers.app = { ...this.answers.app, configured: true, source: 'saved', environment: 'sandbox' };
         this.answers.credentials = { fields: [], values: { client_id: 'new-id', client_secret: MASK, environment: 'sandbox' }, source: 'saved' };
-        await click('[data-test-quickbooks-save]');
+        await this.saveFromBar();
 
         assert.deepEqual(this.calls.requests.slice(2), [
             { method: 'PUT', path: CREDENTIALS_PATH, data: { values: { client_id: 'new-id', client_secret: 'new-secret', environment: 'sandbox' } }, namespace: 'ledger/int/v1' },
@@ -144,21 +153,41 @@ module('Integration | Component | quickbooks/admin-settings', function (hooks) {
         assert.deepEqual(this.calls.success, [this.t('quickbooks.admin.saved')]);
         assert.dom('[data-test-quickbooks-client-id]').hasValue('new-id');
         assert.dom('[data-test-quickbooks-client-secret]').hasValue('', 'the secret typed is not kept on screen');
-        assert.dom('[data-test-quickbooks-environment]').hasValue('sandbox');
+        assert.dom('[data-test-quickbooks-environment] [aria-checked="true"]').hasText('Sandbox');
+        assert.deepEqual(this.draft().fields, [], 'nothing left to save');
+    });
+
+    test('the settings bar discards back to what was loaded', async function (assert) {
+        this.answers.credentials = { fields: [], values: { client_id: 'saved-id', client_secret: MASK, environment: 'production' }, source: 'saved' };
+
+        await render(hbs`<Quickbooks::AdminSettings />`);
+        await fillIn('[data-test-quickbooks-client-id]', 'other-id');
+        await fillIn('[data-test-quickbooks-client-secret]', 'other-secret');
+        await this.chooseEnvironment('sandbox');
+
+        this.draft().discard();
+        await settled();
+
+        assert.dom('[data-test-quickbooks-client-id]').hasValue('saved-id');
+        assert.dom('[data-test-quickbooks-client-secret]').hasValue('');
+        assert.dom('[data-test-quickbooks-environment] [aria-checked="true"]').hasText('Production');
+        assert.deepEqual(this.draft().fields, []);
+        assert.strictEqual(this.calls.requests.length, 2, 'nothing is sent');
     });
 
     test('a refused save is reported and nothing is lost', async function (assert) {
         await render(hbs`<Quickbooks::AdminSettings />`);
         await fillIn('[data-test-quickbooks-client-id]', 'new-id');
-        await select('[data-test-quickbooks-environment]', 'sandbox');
+        await this.chooseEnvironment('sandbox');
 
         this.answers.credentials = new Error('Not allowed.');
-        await click('[data-test-quickbooks-save]');
+        await this.saveFromBar();
 
         assert.strictEqual(this.calls.serverError.length, 1);
         assert.deepEqual(this.calls.success, []);
         assert.dom('[data-test-quickbooks-client-id]').hasValue('new-id');
-        assert.dom('[data-test-quickbooks-environment]').hasValue('sandbox');
+        assert.dom('[data-test-quickbooks-environment] [aria-checked="true"]').hasText('Sandbox');
+        assert.deepEqual(this.draft().fields, ['Client ID', 'Environment'], 'the changes stay in the bar');
     });
 
     test('the test button shows what Intuit made of the saved keys', async function (assert) {
@@ -175,7 +204,7 @@ module('Integration | Component | quickbooks/admin-settings', function (hooks) {
         await click('[data-test-quickbooks-test]');
 
         assert.dom('[data-test-quickbooks-test-result]').hasText('Intuit does not recognise this client ID and secret.');
-        assert.dom('[data-test-quickbooks-test-result]').hasClass('is-error');
+        assert.dom('[data-test-quickbooks-test-result]').hasClass('is-danger');
 
         this.answers.test = new Error('Network down.');
         await click('[data-test-quickbooks-test]');
@@ -201,9 +230,9 @@ module('Integration | Component | quickbooks/admin-settings', function (hooks) {
         assert.dom('[data-test-quickbooks-client-id]').hasValue('');
         assert.dom('[data-test-quickbooks-client-secret]').isDisabled();
         assert.dom('[data-test-quickbooks-client-secret]').hasAttribute('placeholder', this.t('quickbooks.admin.set-in-environment'));
-        assert.dom('[data-test-quickbooks-environment]').isDisabled();
-        assert.dom('[data-test-quickbooks-environment]').hasValue('sandbox', 'the environment in use');
-        assert.dom('[data-test-quickbooks-save]').doesNotExist('nothing to save');
+        assert.dom('[data-test-quickbooks-environment] [role="radio"]').isDisabled();
+        assert.dom('[data-test-quickbooks-environment] [aria-checked="true"]').hasText('Sandbox', 'the environment in use');
+        assert.deepEqual(this.draft().fields, [], 'nothing to save');
         assert.dom('[data-test-quickbooks-url]').exists({ count: 4 });
         assert.dom('[data-test-quickbooks-test]').isNotDisabled();
     });
@@ -217,12 +246,19 @@ module('Integration | Component | quickbooks/admin-settings', function (hooks) {
     });
 
     test('a failed load says why', async function (assert) {
+        const app = this.answers.app;
         this.answers.app = new Error('You are not an administrator.');
 
         await render(hbs`<Quickbooks::AdminSettings />`);
 
-        assert.dom('[data-test-quickbooks-admin-error]').hasText('You are not an administrator.');
+        assert.dom('[data-test-quickbooks-admin-error] .fb-settings-notice-text').hasText('You are not an administrator.');
         assert.dom('[data-test-quickbooks-url]').doesNotExist();
+
+        this.answers.app = app;
+        await click('[data-test-quickbooks-admin-retry]');
+
+        assert.dom('[data-test-quickbooks-admin-error]').doesNotExist('Try again loads the page');
+        assert.dom('[data-test-quickbooks-url]').exists({ count: 4 });
     });
 
     test('each address can be copied', async function (assert) {
