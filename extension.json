@@ -1,6 +1,6 @@
 {
     "name": "QuickBooks Online",
-    "version": "0.1.1",
+    "version": "0.2.0",
     "description": "QuickBooks Online accounting sync for Fleetbase Ledger: invoices, customers and payments",
     "repository": "https://github.com/fleetbase/quickbooks",
     "license": "AGPL-3.0-or-later",
@@ -8,8 +8,11 @@
     "engine": "package.json",
     "api": "composer.json",
     "compat": {
-        "console": ">=0.9.7 <1.0.0",
-        "api": "^2.0"
+        "console": ">=0.10.0 <1.0.0",
+        "api": "^2.1",
+        "extensions": {
+            "@fleetbase/ledger-engine": ">=0.2.0 <0.3.0"
+        }
     },
     "listing": {
         "subtitle": "Send Ledger invoices and payments to QuickBooks Online",
