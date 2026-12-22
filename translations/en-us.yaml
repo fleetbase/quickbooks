@@ -26,6 +26,7 @@ quickbooks:
     launch-url: Launch URL
     disconnect-url: Disconnect URL
     reconnect-url: Connect/Reconnect URL
+    webhook-url: Webhook endpoint URL
     redirect-uri-refused: Intuit only redirects to https addresses (http://localhost is allowed with sandbox keys).
     copy: Copy
     copied: "{label} copied."
@@ -40,6 +41,9 @@ quickbooks:
     client-secret: Client secret
     client-secret-placeholder: Paste the client secret of your Intuit app
     client-secret-help: Shown next to the client ID. Leave this empty to keep the secret already saved.
+    webhook-token: Webhook verifier token
+    webhook-token-placeholder: Paste the verifier token of your Intuit app
+    webhook-token-help: From the Webhooks page of your app in the Intuit developer portal, where the webhook endpoint URL above goes; subscribe it to Payment. With it, payments recorded in QuickBooks are read back into Ledger. Leave this empty to keep the token already saved.
     environment: Environment
     environment-help: Intuit gives an app separate keys for each. Sandbox keys only connect sandbox companies.
     environment-production: Production

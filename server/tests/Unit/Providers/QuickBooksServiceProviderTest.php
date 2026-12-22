@@ -5,6 +5,7 @@ use Fleetbase\Ledger\Accounting\AccountingProviderRegistry;
 use Fleetbase\Providers\CoreServiceProvider;
 use Fleetbase\QuickBooks\Providers\QuickBooksServiceProvider;
 use Fleetbase\QuickBooks\QuickBooksProvider;
+use Fleetbase\QuickBooks\QuickBooksWebhookProvider;
 use Fleetbase\TestSupport\RouteRegistrar;
 use Fleetbase\TestSupport\TestContainer;
 use Illuminate\Config\Repository as ConfigRepository;
@@ -27,6 +28,15 @@ function quickbooksApplication(): TestContainer
 class QuickBooksServiceProviderOnOldLedger extends QuickBooksServiceProvider
 {
     protected static function ledgerHasAccountingSync(): bool
+    {
+        return false;
+    }
+}
+
+/** The provider on an instance whose Ledger has accounting sync but takes no webhooks (0.1.2, 0.1.3). */
+class QuickBooksServiceProviderWithoutWebhooks extends QuickBooksServiceProvider
+{
+    protected static function ledgerReceivesWebhooks(): bool
     {
         return false;
     }
@@ -82,6 +92,22 @@ test('QuickBooks is registered once however often it is asked', function () {
     QuickBooksServiceProvider::registerAccountingProvider($registry);
 
     expect($registry->keys())->toBe(['quickbooks']);
+});
+
+test('a Ledger that takes webhooks gets the QuickBooks provider that reads payments back', function () {
+    $registry = new AccountingProviderRegistry(quickbooksApplication());
+
+    QuickBooksServiceProvider::registerAccountingProvider($registry);
+
+    expect($registry->get('quickbooks'))->toBeInstanceOf(QuickBooksWebhookProvider::class);
+});
+
+test('a Ledger that takes no webhooks gets the provider that only sends', function () {
+    $registry = new AccountingProviderRegistry(quickbooksApplication());
+
+    QuickBooksServiceProviderWithoutWebhooks::registerAccountingProvider($registry);
+
+    expect(get_class($registry->get('quickbooks')))->toBe(QuickBooksProvider::class);
 });
 
 test('booting loads the routes: a public page, one for signed-in users, and the setup screen for administrators only', function () {

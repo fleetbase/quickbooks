@@ -22,6 +22,11 @@ return [
     'client_id'     => env('QUICKBOOKS_CLIENT_ID'),
     'client_secret' => env('QUICKBOOKS_CLIENT_SECRET'),
 
+    // The verifier token from the Webhooks page of the Intuit app. With it, and a Ledger that takes
+    // webhooks, payments recorded in QuickBooks are read back when Intuit says they changed (and
+    // once a day besides). Only read when the keys above come from the environment.
+    'webhook_verifier_token' => env('QUICKBOOKS_WEBHOOK_VERIFIER_TOKEN'),
+
     // Which of Intuit's two sets of keys these are: `production` keys reach real companies,
     // `sandbox` (Intuit calls them development keys) reach sandbox companies only. It decides
     // which API address is called. Only read when the keys above come from the environment;

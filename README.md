@@ -84,6 +84,8 @@ How tax is sent depends on the QuickBooks company, which the extension reads fro
 - A payment larger than what is still owed in QuickBooks is skipped with the reason, never forced.
 - A payment whose invoice was voided or deleted in QuickBooks is skipped.
 - A retry does not create a second payment: the payment's memo names the Ledger payment, and the payments already on the invoice are checked for it first.
+- On a Ledger that takes webhooks, with the Intuit app's webhook verifier token set, payments recorded in QuickBooks against a synced invoice are read back into Ledger. Intuit's webhook says which company changed; the payments themselves are read with one change data capture call, and every connection is read once a day besides, in case a webhook was lost. A payment that pays several invoices is recorded on each; one that also applies a credit or journal entry is left for a person. A payment voided or deleted in QuickBooks, or edited so that it no longer pays an invoice, is flagged in the sync log, and Ledger is not changed by itself. A change to the amount of a payment already recorded is not followed.
+- The first pull after the token is set reads back payments recorded in the last 30 days, as Intuit keeps changes no longer. A payment that was also entered by hand in Ledger is then recorded a second time if its invoice still shows a balance in Ledger. Check recent payments before setting the token, or turn **Read payments** off in the connection's options in Ledger for a company that should not read them back.
 
 ### Errors
 
@@ -91,7 +93,7 @@ Every failure in the sync log carries what to do about it, and QuickBooks's own 
 
 ## What is not synced
 
-- Payments recorded in QuickBooks. Version 1 does not read them back, so an invoice paid in QuickBooks stays unpaid in Fleetbase until the payment is recorded there too.
+- Payments recorded in QuickBooks, unless Ledger takes webhooks and the verifier token is set (see Payments). Without them an invoice paid in QuickBooks stays unpaid in Fleetbase until the payment is recorded there too.
 - Credit memos and refunds. A refund on a synced invoice has to be entered in QuickBooks by hand.
 - Bills, expenses and purchase orders.
 - Products, classes and locations. Every line uses the one service item described above.
@@ -135,9 +137,10 @@ A self-hosted instance connects through its own Intuit app, which you create onc
 2. In Fleetbase, open Admin, then QuickBooks Online. Copy the addresses shown there into the app's settings at Intuit: the **Redirect URI** (it looks like `https://<your api host>/ledger/accounting/quickbooks/callback`), and the launch, disconnect and reconnect addresses.
 3. Intuit gives an app two pairs of keys. The development pair reaches sandbox companies only; the production pair reaches real companies and is available once Intuit has accepted the app's production questionnaire. Copy the **Client ID** and **Client secret** of the pair you want.
 4. Enter both in Fleetbase, choose the matching environment (Sandbox for the development keys), and save. They are stored encrypted. Click **Test**: Intuit is asked whether it accepts them.
-5. Open Ledger, then Settings, then Accounting sync, and click **Connect to QuickBooks**.
+5. Optional, on a Ledger that takes webhooks: on the app's Webhooks page at Intuit, enter the **Webhook endpoint URL** shown in Fleetbase, subscribe it to Payment, and copy the **Verifier token** into Fleetbase. Payments recorded in QuickBooks are then read back into Ledger.
+6. Open Ledger, then Settings, then Accounting sync, and click **Connect to QuickBooks**.
 
-Instead of step 4 you can set `QUICKBOOKS_CLIENT_ID`, `QUICKBOOKS_CLIENT_SECRET` and `QUICKBOOKS_ENVIRONMENT` in the API's environment. The environment wins, and the screen then shows the fields read only.
+Instead of step 4 you can set `QUICKBOOKS_CLIENT_ID`, `QUICKBOOKS_CLIENT_SECRET`, `QUICKBOOKS_ENVIRONMENT` and `QUICKBOOKS_WEBHOOK_VERIFIER_TOKEN` in the API's environment. The environment wins, and the screen then shows the fields read only.
 
 Intuit only redirects to `https` addresses, except `http://localhost` with the development keys. If the instance sits behind a proxy and builds the wrong address, set the public one: `OAUTH_REDIRECT_BASE` for every OAuth callback Ledger serves, or `QUICKBOOKS_REDIRECT_URI` for this one only.
 
@@ -176,7 +179,7 @@ Nothing else leaves Fleetbase, and nothing is sent anywhere but Intuit. Access a
 | `fleetbase/quickbooks-api` | Laravel / PHP | The QuickBooks provider, its registration with Ledger, configuration, and four routes. |
 | `@fleetbase/quickbooks-engine` | Ember | The Connect to QuickBooks button, the QuickBooks part of the Options tab, and the admin setup screen. |
 
-`Fleetbase\QuickBooks\Providers\QuickBooksServiceProvider` merges `server/config/quickbooks.php` and registers `Fleetbase\QuickBooks\QuickBooksProvider` under the key `quickbooks` with every `AccountingProviderRegistry` Ledger builds. On a Ledger without accounting sync it registers nothing and the instance runs as before.
+`Fleetbase\QuickBooks\Providers\QuickBooksServiceProvider` merges `server/config/quickbooks.php` and registers `Fleetbase\QuickBooks\QuickBooksProvider` under the key `quickbooks` with every `AccountingProviderRegistry` Ledger builds. On a Ledger that takes webhooks (it has `ReceivesWebhooks`) it registers `QuickBooksWebhookProvider` instead, which also reads payments back. On a Ledger without accounting sync it registers nothing and the instance runs as before.
 
 | Class | Does |
 | --- | --- |
@@ -184,6 +187,7 @@ Nothing else leaves Fleetbase, and nothing is sent anywhere but Intuit. Access a
 | `Auth\QuickBooksOAuth`, `Auth\AppCredentials` | The authorisation code flow, token refresh and revocation, and where the app's keys come from (and whether they are sandbox keys). |
 | `Client\QuickBooksClient` | Every call to the Accounting API: the token, the company id, the minor version, a request id on writes, and pausing when the call limit is reached. |
 | `Push\CustomerPusher`, `Push\InvoicePusher`, `Push\PaymentPusher` | Matching and creating customers; creating, updating and voiding invoices; recording payments. |
+| `QuickBooksWebhookProvider`, `Pull\PaymentReader`, `Support\IntuitWebhook` | On a Ledger that takes webhooks: checking Intuit's webhook signature, naming the companies whose payments changed, and reading those payments with change data capture. |
 | `Push\ServiceItem` | The one product or service invoice lines name. |
 | `Mappers\*` | Ledger records to QuickBooks payloads, including the tax rules above. |
 | `Reference\ProfileReader` | The company's country, home currency and the settings that change what an invoice may carry. Kept on the connection for a day. |
@@ -197,6 +201,7 @@ Nothing else leaves Fleetbase, and nothing is sent anywhere but Intuit. Access a
 | `GET /quickbooks/int/v1/profile` | Fleetbase session | What the Options tab says about the connected company. |
 | `GET /quickbooks/disconnected` | Public | The page Intuit sends a user to after they disconnect the app inside QuickBooks. It changes nothing. |
 | `GET /ledger/accounting/quickbooks/callback` (Ledger) | Public, one-time state token | Where Intuit sends the browser back after consent. |
+| `POST /ledger/accounting/quickbooks/webhook` (Ledger, when it takes webhooks) | Public, Intuit's signature | Where Intuit says payments changed. |
 | `/ledger/int/v1/accounting/*` (Ledger) | Fleetbase session | Everything else: connecting, mapping, options, the log. |
 
 The engine mounts at the extension route `quickbooks` and has no pages of its own. Its `addon/extension.js` registers the provider card with Ledger (`ledger:accounting-sync`, `providers`, `quickbooks`) and the QuickBooks Online screen in the admin area. Ledger's side of the contract is described in Ledger's `docs/accounting-sync.md`.
@@ -210,6 +215,7 @@ Server settings in `server/config/quickbooks.php`:
 | `quickbooks.client_id` | `QUICKBOOKS_CLIENT_ID` | | The Intuit app's client ID. Wins over what is saved in the console. |
 | `quickbooks.client_secret` | `QUICKBOOKS_CLIENT_SECRET` | | The Intuit app's client secret. |
 | `quickbooks.environment` | `QUICKBOOKS_ENVIRONMENT` | `production` | `production` or `sandbox`: which of Intuit's two pairs of keys the two above are. |
+| `quickbooks.webhook_verifier_token` | `QUICKBOOKS_WEBHOOK_VERIFIER_TOKEN` | | The Intuit app's webhook verifier token. With it, on a Ledger that takes webhooks, payments are read back. Only read when the keys come from the environment. |
 | `quickbooks.redirect_uri` | `QUICKBOOKS_REDIRECT_URI` | Built by Ledger | The redirect URI, when the one Ledger builds is not the public one. |
 | `quickbooks.minor_version` | `QUICKBOOKS_MINOR_VERSION` | `75` | The minor version of the Accounting API every call asks for. |
 | `quickbooks.timeout` | `QUICKBOOKS_TIMEOUT` | `45` | Seconds to wait for QuickBooks. |

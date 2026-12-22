@@ -8,6 +8,7 @@ const REDIRECT_URI = 'https://api.example.test/ledger/accounting/quickbooks/call
 const LAUNCH_URL = 'https://api.example.test/quickbooks/launch';
 const DISCONNECT_URL = 'https://api.example.test/quickbooks/disconnect';
 const RECONNECT_URL = 'https://api.example.test/quickbooks/reconnect';
+const WEBHOOK_URL = 'https://api.example.test/ledger/accounting/quickbooks/webhook';
 const MASK = '••••••••';
 const CREDENTIALS_PATH = 'accounting/providers/quickbooks/app-credentials';
 
@@ -206,6 +207,55 @@ module('Integration | Component | quickbooks/admin-settings', function (hooks) {
         assert.dom('[data-test-quickbooks-save]').doesNotExist('nothing to save');
         assert.dom('[data-test-quickbooks-url]').exists({ count: 4 });
         assert.dom('[data-test-quickbooks-test]').isNotDisabled();
+    });
+
+    test('on a Ledger that takes webhooks, the webhook address is listed and its verifier token can be saved', async function (assert) {
+        this.answers.app = { ...this.answers.app, webhooks: true, webhook_url: WEBHOOK_URL, webhook_ready: false };
+
+        await render(hbs`<Quickbooks::AdminSettings />`);
+
+        assert.deepEqual(
+            findAll('[data-test-quickbooks-url]')
+                .map((row) => [row.getAttribute('data-test-quickbooks-url'), row.querySelector('dt').textContent.trim(), row.querySelector('code').textContent.trim()])
+                .at(-1),
+            ['webhook-url', 'Webhook endpoint URL', WEBHOOK_URL]
+        );
+        assert.dom('[data-test-quickbooks-webhook-token]').hasValue('');
+        assert.dom('[data-test-quickbooks-webhook-token]').hasAttribute('placeholder', this.t('quickbooks.admin.webhook-token-placeholder'));
+
+        await fillIn('[data-test-quickbooks-client-id]', 'new-id');
+        await fillIn('[data-test-quickbooks-webhook-token]', ' new-token ');
+        this.answers.credentials = { fields: [], values: { client_id: 'new-id', client_secret: MASK, environment: 'production', webhook_verifier_token: MASK }, source: 'saved' };
+        await click('[data-test-quickbooks-save]');
+
+        assert.deepEqual(this.calls.requests[2].data, { values: { client_id: 'new-id', client_secret: '', environment: 'production', webhook_verifier_token: 'new-token' } });
+        assert.dom('[data-test-quickbooks-webhook-token]').hasValue('', 'the token typed is not kept on screen');
+        assert.dom('[data-test-quickbooks-webhook-token]').hasAttribute('placeholder', MASK);
+    });
+
+    test('the verifier token can be entered even when the webhook address is not known', async function (assert) {
+        this.answers.app = { ...this.answers.app, webhooks: true, webhook_url: null };
+
+        await render(hbs`<Quickbooks::AdminSettings />`);
+
+        assert.dom('[data-test-quickbooks-webhook-token]').exists();
+        assert.dom('[data-test-quickbooks-url="webhook-url"]').doesNotExist();
+    });
+
+    test('without webhooks in Ledger there is no verifier token to enter', async function (assert) {
+        await render(hbs`<Quickbooks::AdminSettings />`);
+
+        assert.dom('[data-test-quickbooks-webhook-token]').doesNotExist();
+        assert.dom('[data-test-quickbooks-url="webhook-url"]').doesNotExist();
+    });
+
+    test('with keys from the environment, the verifier token comes from there too', async function (assert) {
+        this.answers.app = { ...this.answers.app, configured: true, source: 'env', webhooks: true, webhook_url: WEBHOOK_URL };
+
+        await render(hbs`<Quickbooks::AdminSettings />`);
+
+        assert.dom('[data-test-quickbooks-webhook-token]').isDisabled();
+        assert.dom('[data-test-quickbooks-webhook-token]').hasAttribute('placeholder', this.t('quickbooks.admin.set-in-environment'));
     });
 
     test('a redirect URI Intuit would refuse carries a warning', async function (assert) {

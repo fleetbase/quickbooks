@@ -32,6 +32,21 @@ class AppCredentials
     }
 
     /**
+     * The token Intuit signs this app's webhooks with, from wherever the keys are. Without it,
+     * webhooks cannot be checked and payments are not read back from QuickBooks.
+     */
+    public function webhookVerifierToken(): ?string
+    {
+        if ($this->source() === self::SOURCE_ENV) {
+            return $this->fromConfig('webhook_verifier_token');
+        }
+
+        $saved = $this->saved()['webhook_verifier_token'] ?? null;
+
+        return is_string($saved) && trim($saved) !== '' ? trim($saved) : null;
+    }
+
+    /**
      * `production` or `sandbox`: Intuit issues a separate pair of keys for each, and sandbox
      * keys only reach sandbox companies, on their own API address. It is read from wherever
      * the keys are.

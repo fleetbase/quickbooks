@@ -36,8 +36,9 @@ use Illuminate\Database\Eloquent\Model;
  * the three pushers, the reference lists and the error classifier.
  *
  * Version 1 sends customers, invoices and payments to QuickBooks. It does not read payments
- * back from QuickBooks: reads are what Intuit meters, so that waits for a design that does not
- * poll every company around the clock.
+ * back from QuickBooks: reads are what Intuit meters, so every company is not polled around the
+ * clock. On a Ledger that takes webhooks, `QuickBooksWebhookProvider` reads them back when Intuit
+ * says they changed.
  */
 class QuickBooksProvider extends AbstractAccountingProvider implements DescribesMappingNeeds, DescribesCredentialSource
 {
