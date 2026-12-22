@@ -50,3 +50,9 @@
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 12.5px;
 }
+
+/* A placeholder is a hint, not a key: in the console's own type, so it fits the field. */
+.fb-settings-row-control > input.form-input.quickbooks-admin-mono::placeholder {
+    font-family: inherit;
+    font-size: 13px;
+}
