@@ -1,26 +1,32 @@
+{{! QuickBooks's rows in Ledger's "QuickBooks Online options" section (Settings::Section): its option, then what the connected company's settings mean for sync. }}
 <div class="quickbooks-options-form" data-test-quickbooks-options ...attributes>
     {{#if this.isSandbox}}
-        <span class="quickbooks-badge" data-test-quickbooks-sandbox>{{t "quickbooks.notices.sandbox"}}</span>
+        <Settings::Row @label={{t "quickbooks.options.company"}} @sub={{t "quickbooks.notices.sandbox-help"}}>
+            <Badge @status="warning" @hideStatusDot={{true}} @disableHumanize={{true}} @text={{t "quickbooks.notices.sandbox"}} data-test-quickbooks-sandbox />
+        </Settings::Row>
     {{/if}}
-    <InputGroup @name={{t "quickbooks.options.item-name"}} @helpText={{t "quickbooks.options.item-name-help"}}>
+    <Settings::Row @label={{t "quickbooks.options.item-name"}} @tip={{t "quickbooks.options.item-name-help"}} @sub={{t "quickbooks.options.item-name-sub"}} @for="quickbooks-item-name">
         <input
+            id="quickbooks-item-name"
             type="text"
-            class="form-input w-full"
+            class="form-input"
             autocomplete="off"
             maxlength="100"
-            aria-label={{t "quickbooks.options.item-name"}}
             placeholder={{this.defaultItemName}}
             value={{this.itemName}}
             disabled={{@disabled}}
             data-test-quickbooks-item-name
             {{on "input" this.setItemName}}
         />
-    </InputGroup>
+    </Settings::Row>
     {{#if this.notices.length}}
-        <ul class="quickbooks-notices" data-test-quickbooks-notices>
+        <div class="fb-settings-row quickbooks-notices" data-test-quickbooks-notices>
             {{#each this.notices as |notice|}}
-                <li class="quickbooks-notice {{if notice.warning 'is-warning'}}" data-test-quickbooks-notice={{notice.id}}>{{notice.text}}</li>
+                <div class="fb-settings-notice {{if notice.warning 'is-warning'}}" data-test-quickbooks-notice={{notice.id}}>
+                    <FaIcon @icon={{if notice.warning "triangle-exclamation" "circle-info"}} />
+                    <span class="fb-settings-notice-text">{{notice.text}}</span>
+                </div>
             {{/each}}
-        </ul>
+        </div>
     {{/if}}
 </div>
