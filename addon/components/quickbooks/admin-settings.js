@@ -32,6 +32,9 @@ function environmentOf(value) {
  *
  * When the server's environment provides the keys, the fields are shown but cannot be changed:
  * what is typed here would not be used.
+ *
+ * It saves through the window's settings bar: `changes` names what differs from what was
+ * loaded, and the bar's Save and Discard run `save` and `discard`.
  */
 export default class QuickBooksAdminSettingsComponent extends Component {
     @service fetch;
@@ -44,12 +47,47 @@ export default class QuickBooksAdminSettingsComponent extends Component {
     /** The secret as Ledger shows it once one is stored: a mask, never the value. */
     @tracked secretMask = '';
     @tracked environment = ENVIRONMENT_PRODUCTION;
+    /** What was loaded or last saved, to tell what changed. */
+    @tracked savedClientId = '';
+    @tracked savedEnvironment = ENVIRONMENT_PRODUCTION;
     @tracked error = null;
     @tracked testResult = null;
 
     constructor() {
         super(...arguments);
         this.load.perform();
+    }
+
+    /** The first load: later ones (after a save) keep the page drawn. */
+    get isLoading() {
+        return this.load.isRunning && !this.app;
+    }
+
+    /** The names of the settings changed and not yet saved, for the settings bar. */
+    get changes() {
+        if (!this.app || this.fromEnvironment) {
+            return [];
+        }
+
+        const changes = [];
+
+        if (this.clientId.trim() !== this.savedClientId) {
+            changes.push(this.intl.t('quickbooks.admin.client-id'));
+        }
+
+        if (this.clientSecret.trim() !== '') {
+            changes.push(this.intl.t('quickbooks.admin.client-secret'));
+        }
+
+        if (this.environment !== this.savedEnvironment) {
+            changes.push(this.intl.t('quickbooks.admin.environment'));
+        }
+
+        return changes;
+    }
+
+    get hasChanges() {
+        return this.changes.length > 0;
     }
 
     get fromEnvironment() {
@@ -121,6 +159,7 @@ export default class QuickBooksAdminSettingsComponent extends Component {
             this.testResult = null;
             this.notifications.success(this.intl.t('quickbooks.admin.saved'));
         } catch (error) {
+            // Reported through notifications, which tells the settings bar to keep the changes.
             this.notifications.serverError(error);
         }
     }
@@ -141,6 +180,15 @@ export default class QuickBooksAdminSettingsComponent extends Component {
         this.clientSecret = '';
         // Nothing saved yet: start from the environment the server would use.
         this.environment = environmentOf(values.environment ?? this.app?.environment);
+        this.savedClientId = this.clientId;
+        this.savedEnvironment = this.environment;
+    }
+
+    /** The settings bar's Discard: back to what was loaded. */
+    @action discard() {
+        this.clientId = this.savedClientId;
+        this.clientSecret = '';
+        this.environment = this.savedEnvironment;
     }
 
     @action setClientId(event) {
@@ -151,8 +199,9 @@ export default class QuickBooksAdminSettingsComponent extends Component {
         this.clientSecret = event.target.value;
     }
 
-    @action setEnvironment(event) {
-        this.environment = environmentOf(event.target.value);
+    /** From Settings::Choice, which passes the value chosen. */
+    @action setEnvironment(value) {
+        this.environment = environmentOf(value);
     }
 
     @action async copy(url) {

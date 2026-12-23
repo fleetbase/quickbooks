@@ -13,6 +13,11 @@ export default class QuickBooksConnectButtonComponent extends Component {
         return ['needs_reconnect', 'disconnected'].includes(this.args.connection?.status);
     }
 
+    /** Ledger's card draws its Reconnect beside Pause and Disconnect, smaller than a first Connect. */
+    get size() {
+        return this.args.connection?.status === 'needs_reconnect' ? 'xs' : 'sm';
+    }
+
     get isDisabled() {
         return Boolean(this.args.disabled || this.args.isLoading);
     }
