@@ -21,7 +21,7 @@ class QuickBooksErrorClassifier
 {
     /**
      * What a fault code means: class, Ledger's code, and the message. `:detail` is replaced by
-     * what QuickBooks said.
+     * what QuickBooks said, and `:field` by the field it named, in brackets, or by nothing.
      *
      * @var array<int, array{0: string, 1: string, 2: string}>
      */
@@ -36,6 +36,8 @@ class QuickBooksErrorClassifier
         6540 => [SyncError::FIX_RECORD, SyncError::CODE_LOCKED_THERE, 'The payment was already deposited in QuickBooks, so QuickBooks no longer accepts changes to it.'],
         6190 => [SyncError::REAUTHORISE, 'subscription_ended', "The QuickBooks company's subscription has ended or is suspended, so it accepts no changes. Renew it in QuickBooks, then reconnect."],
         6000 => [SyncError::FIX_RECORD, 'rejected', 'QuickBooks did not accept this record: :detail'],
+        2050 => [SyncError::FIX_RECORD, 'too_long', 'A value on this record:field is longer than QuickBooks accepts (:detail). Shorten it in Ledger, then retry.'],
+        2010 => [SyncError::FIX_RECORD, 'invalid_property', 'QuickBooks did not accept a value on this record:field (:detail). Check its names, dates and amounts, then retry.'],
     ];
 
     public function classify(\Throwable $exception): SyncError
@@ -67,7 +69,7 @@ class QuickBooksErrorClassifier
         // The status first: a token endpoint that is over its limit or down also names an
         // `error`, and that is no reason to ask anyone to reconnect.
         if ($status === 429) {
-            $retryAt                  = CarbonImmutable::now()->addSeconds(max(1, (int) ($exception->header('Retry-After') ?: config('quickbooks.throttle_wait', 60))));
+            $retryAt                  = CarbonImmutable::now()->addSeconds(RetryAfter::seconds($exception->header('Retry-After')));
             [$class, $code, $message] = [SyncError::WAIT, 'rate_limit', $this->limitMessage($retryAt)];
         } elseif ($status >= 500) {
             [$class, $code, $message] = [SyncError::RETRY, 'unavailable', 'QuickBooks is unavailable right now. Ledger will try again by itself.'];
@@ -107,7 +109,9 @@ class QuickBooksErrorClassifier
                     return [SyncError::FIX_RECORD, 'currency_not_possible', 'QuickBooks cannot take this record in its currency: ' . $said . ' Turn on multi-currency in QuickBooks, or check the currency of the customer there.'];
                 }
 
-                return [$class, $code, trim(str_replace(':detail', $said, $message))];
+                $field = $fault['element'] !== '' ? ' (' . $fault['element'] . ')' : '';
+
+                return [$class, $code, trim(str_replace([':detail', ':field'], [$said, $field], $message))];
             }
         }
 

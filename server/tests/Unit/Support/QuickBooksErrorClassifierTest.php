@@ -42,11 +42,21 @@ test('each fault code the sync meets says what the queue should do next', functi
     'deposited payment'       => ['6540', SyncError::FIX_RECORD, SyncError::CODE_LOCKED_THERE, 'already deposited in QuickBooks'],
     'subscription ended'      => ['6190', SyncError::REAUTHORISE, 'subscription_ended', 'subscription has ended or is suspended'],
     'business validation'     => ['6000', SyncError::FIX_RECORD, 'rejected', 'QuickBooks did not accept this record: What QuickBooks says about it.'],
+    'value too long'          => ['2050', SyncError::FIX_RECORD, 'too_long', 'longer than QuickBooks accepts (What QuickBooks says about it.). Shorten it in Ledger, then retry.'],
+    'invalid property'        => ['2010', SyncError::FIX_RECORD, 'invalid_property', 'QuickBooks did not accept a value on this record (What QuickBooks says about it.). Check'],
 ]);
+
+test('a value QuickBooks refuses is named by its field when QuickBooks names one', function () {
+    $named   = quickbooksClassified(400, quickbooksFault('2050', 'String length is either shorter or longer than supported by specification', 'String length specified does not match the supported length. Min:0 Max:21 supplied length:25', 'ValidationFault', 'DocNumber'));
+    $unnamed = quickbooksClassified(400, quickbooksFault('2010', 'Request has invalid or unsupported property', 'Property Name:Can not construct instance of java.math.BigDecimal specified is unsupported or invalid'));
+
+    expect($named->message)->toBe('A value on this record (DocNumber) is longer than QuickBooks accepts (String length specified does not match the supported length. Min:0 Max:21 supplied length:25). Shorten it in Ledger, then retry.')
+        ->and($unnamed->message)->toBe('QuickBooks did not accept a value on this record (Property Name:Can not construct instance of java.math.BigDecimal specified is unsupported or invalid). Check its names, dates and amounts, then retry.');
+});
 
 test('the class of every answer is one Ledger knows', function (string $code) {
     expect(quickbooksClassified(400, quickbooksFault($code))->class)->toBeIn(SyncError::CLASSES);
-})->with(['5010', '610', '2500', '6140', '6240', '6200', '6210', '6540', '6190', '6000', '9999']);
+})->with(['5010', '610', '2500', '6140', '6240', '6200', '6210', '6540', '6190', '6000', '2050', '2010', '9999']);
 
 test('what QuickBooks said is its detail, or its message when it gave no detail', function () {
     expect(quickbooksClassified(400, quickbooksFault('6000', 'A business validation error has occurred while processing your request', 'Business Validation Error: The transaction date is prior to the start date.'))->message)
@@ -80,16 +90,16 @@ test('with several errors in one fault, the first one the sync knows decides', f
 test('a code the sync does not know is shown in QuickBooks\'s own words', function () {
     $several = ['Fault' => ['type' => 'ValidationFault', 'Error' => [
         ['Message' => 'Required param missing', 'Detail' => 'Required parameter Line is missing in the request', 'code' => '2020', 'element' => 'Line'],
-        ['Message' => 'String length is too long', 'code' => '2050'],
+        ['Message' => 'Unsupported operation', 'code' => '500'],
         // Said twice: shown once.
-        ['Message' => 'String length is too long', 'code' => '2050'],
+        ['Message' => 'Unsupported operation', 'code' => '500'],
     ]]];
 
     $error = quickbooksClassified(400, $several);
 
     expect($error->class)->toBe(SyncError::FIX_RECORD)
         ->and($error->code)->toBe('rejected')
-        ->and($error->message)->toBe('QuickBooks did not accept this record: Required parameter Line is missing in the request String length is too long')
+        ->and($error->message)->toBe('QuickBooks did not accept this record: Required parameter Line is missing in the request Unsupported operation')
         ->and(quickbooksClassified(400, quickbooksFault('not-a-number', 'Odd', 'Something odd.'))->message)->toBe('QuickBooks did not accept this record: Something odd.');
 });
 
@@ -153,6 +163,15 @@ test('a 429 waits for as long as QuickBooks says, or for the configured time', f
         // Never "now": the queue would spin.
         ->and($atOnce->retryAt->format('H:i:s'))->toBe('10:00:01');
 });
+
+test('a 429 reads a wait given as a date, and never waits longer than the cap', function (string $retryAfter, string $until) {
+    expect(quickbooksClassified(429, '', ['Retry-After' => [$retryAfter]])->retryAt->format('H:i:s'))->toBe($until);
+})->with([
+    'a date'                 => ['Fri, 11 Dec 2026 10:02:00 GMT', '10:02:00'],
+    'a date already past'    => ['Fri, 11 Dec 2026 09:00:00 GMT', '10:00:01'],
+    'something unreadable'   => ['soon', '10:01:00'],
+    'a day, more than a cap' => ['86400', '10:15:00'],
+]);
 
 test('a 5xx is retried', function (int $status, string $body) {
     $error = quickbooksClassified($status, $body);
